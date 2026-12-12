@@ -13,8 +13,10 @@ main() {
     fail "fork sync failed (likely an upstream conflict). Run fork-sync in your own checkout."
   packaging/rpm/build.sh || fail "RPM build failed."
 
-  local rc=0
-  sudo -n /usr/local/sbin/t3code-install-local || rc=$?
+  # Echoed from this process so it lands in the user unit's journal, not under root's uid.
+  local rc=0 out
+  out=$(sudo -n /usr/local/sbin/t3code-install-local 2>&1) || rc=$?
+  echo "$out"
   case $rc in
     0) ;;
     75) notify normal "T3 Code update ready" "Quit T3 Code and run: systemctl --user start t3code-autoupdate. Or reboot." ;;
