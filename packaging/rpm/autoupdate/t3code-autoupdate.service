@@ -1,0 +1,9 @@
+[Unit]
+Description=Sync the t3code fork, build its RPM, and install it when T3 Code is closed
+
+[Service]
+Type=oneshot
+ExecStart=%h/werk/t3code-autosync/packaging/rpm/autoupdate/run.sh
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h

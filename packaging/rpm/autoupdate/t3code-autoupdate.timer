@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily t3code fork sync and local install
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Timer]
+OnCalendar=*-*-* 05:00
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=graphical-session.target
