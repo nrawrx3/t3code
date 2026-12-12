@@ -51,6 +51,21 @@ feed is baked into the build, so the in-app updater stays off and dnf owns upgra
 A build takes several minutes. Run it in the background. Check the result in the last lines of
 its output.
 
+## Automatic daily update
+
+`packaging/rpm/autoupdate/setup.sh` installs a user timer that runs sync, build and install
+every day in its own clone, `~/werk/t3code-autosync`, because `sync.sh` cannot share a checkout
+with someone working in it. The install step runs `sudo -n /usr/local/sbin/t3code-install-local`,
+a root-owned script that sudoers allows without a password. It installs only `t3code` from
+`t3code-local`, and it waits while T3 Code is running, because replacing the app breaks a running
+server. A boot unit installs a waiting build before login. A conflict or failure sends a desktop
+notification. `setup.sh --remove` undoes the setup. Logs: `journalctl --user -u t3code-autoupdate`.
+
+`t3code-local` has `priority=1`, so dnf ignores the t3code that other repos (terra) ship.
+
+The local repo is unsigned and lives in your home directory, so the sudoers rule lets any process
+running as you have root install an RPM it puts there.
+
 ## First-time setup on a new machine
 
 1. Clone the fork, then run `scripts/guard.sh`.
@@ -60,3 +75,4 @@ its output.
 3. Run `packaging/rpm/build.sh`, then
    `sudo install -m644 ~/werk/t3code-rpms/t3code-local.repo /etc/yum.repos.d/` and
    `sudo dnf install t3code`.
+4. Optional: run `packaging/rpm/autoupdate/setup.sh` for the daily update.

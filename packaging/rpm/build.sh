@@ -88,6 +88,8 @@ enabled=1
 gpgcheck=0
 metadata_expire=0
 skip_if_unavailable=True
+# Mask t3code from other repos (terra ships one) even when theirs is newer.
+priority=1
 EOF
 
 rm -rf "$work" "$TMPDIR"
