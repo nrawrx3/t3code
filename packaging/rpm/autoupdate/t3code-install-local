@@ -1,0 +1,32 @@
+#!/bin/bash
+# Installed root-owned to /usr/local/sbin by setup.sh; sudoers lets the user run it with no arguments.
+# Moves t3code to the newest build in the t3code-local repo, unless T3 Code is running, because
+# replacing the app under a running instance breaks its server.
+# Exit 75: a build is waiting for T3 Code to close.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin
+nevra='%{name}-%{version}-%{release}.%{arch}'
+
+latest=$(dnf5 -q --refresh --repo=t3code-local repoquery --latest-limit=1 --qf "$nevra\n" t3code)
+[ -n "$latest" ] || { echo "t3code-install-local: no t3code in the t3code-local repo" >&2; exit 1; }
+installed=$(rpm -q --qf "$nevra" t3code 2>/dev/null) || installed=
+if [ "$installed" = "$latest" ]; then
+  echo "t3code-install-local: $latest is installed"
+  exit 0
+fi
+
+for exe in /proc/[0-9]*/exe; do
+  case $(readlink "$exe" 2>/dev/null) in
+    /opt/t3code/* | /usr/lib64/t3code/*)
+      echo "t3code-install-local: T3 Code is running; $latest waits for it to close"
+      exit 75
+      ;;
+  esac
+done
+
+if [ -n "$installed" ]; then
+  dnf5 -y --repo=t3code-local distro-sync t3code
+else
+  dnf5 -y --repo=t3code-local install t3code
+fi
+echo "t3code-install-local: installed $latest (was ${installed:-none})"
