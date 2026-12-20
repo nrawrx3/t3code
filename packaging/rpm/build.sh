@@ -49,7 +49,9 @@ mkdir -p "$TMPDIR"
 # Upstream caps bundled binaries at its Ubuntu CI glibc. This RPM only runs here, and native
 # modules rebuilt on this host need its glibc; rpmbuild still records the real requirement.
 glibc_check=scripts/linux-glibc.ts
-trap 'git checkout -- "$glibc_check"' EXIT
+# The desktop build rewrites this tracked file, which blocks the next fork sync.
+annotation_styles=apps/desktop/src/preview/AnnotationStyles.generated.ts
+trap 'git restore --worktree -- "$glibc_check" "$annotation_styles"' EXIT
 sed -i -E "s/^(const GLIBC_BUILD_CEILING = )\"[0-9.]+\";/\1\"$(getconf GNU_LIBC_VERSION | cut -d' ' -f2)\";/" "$glibc_check"
 
 # No update feed gets baked in, so the app's self-updater stays off and dnf owns upgrades.
