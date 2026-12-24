@@ -63,7 +63,7 @@ notification. `setup.sh --remove` undoes the setup. Logs: `journalctl --user -u 
 
 `t3code-local` has `priority=1`, so dnf ignores the t3code that other repos (terra) ship.
 
-The local repo is unsigned and lives in your home directory, so the sudoers rule lets any process
+The signing key has no passphrase and the local repo lives in your home directory, so the sudoers rule lets any process
 running as you have root install an RPM it puts there.
 
 ## First-time setup on a new machine
@@ -71,7 +71,7 @@ running as you have root install an RPM it puts there.
 1. Clone the fork, then run `scripts/guard.sh`.
 2. Install `vp` (see the root README), Rust 1.95 or newer, and the Linux prerequisites in
    `docs/operations/development.md#linux-appimage-prerequisites`. Then run
-   `sudo dnf install createrepo_c`.
+   `sudo dnf install createrepo_c rpm-sign`.
 3. Run `packaging/rpm/build.sh`, then
    `sudo install -m644 ~/werk/t3code-rpms/t3code-local.repo /etc/yum.repos.d/` and
    `sudo dnf install t3code`.

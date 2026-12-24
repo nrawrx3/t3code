@@ -19,6 +19,12 @@ need rpmbuild "Install it: sudo dnf install rpm-build"
 need createrepo_c "Install it: sudo dnf install createrepo_c"
 need magick "Install it: sudo dnf install ImageMagick"
 need jq "Install it: sudo dnf install jq"
+need rpmsign "Install it: sudo dnf install rpm-sign"
+
+# nobara-sync forces gpgcheck on every repo, so local builds must be signed.
+sign_key=${T3CODE_RPM_SIGN_KEY:-T3 Code local RPM signing <t3code-local@localhost>}
+gpg --list-secret-keys "$sign_key" >/dev/null 2>&1 ||
+  gpg --batch --passphrase '' --quick-gen-key "$sign_key" ed25519 sign never
 
 [ -z "$(git status --porcelain --untracked-files=no)" ] ||
   die "commit your changes first; the package release is derived from HEAD"
@@ -78,6 +84,8 @@ rpmbuild -bb packaging/rpm/t3code.spec \
 
 mkdir -p "$repo_dir"
 cp "$work"/rpmbuild/RPMS/x86_64/"$nvr".x86_64.rpm "$repo_dir/"
+rpmsign --addsign --define "_gpg_name $sign_key" "$repo_dir/$nvr.x86_64.rpm" >/dev/null
+gpg --armor --export "$sign_key" >"$repo_dir/RPM-GPG-KEY-t3code-local"
 # Keep the three newest builds so `dnf downgrade t3code` has somewhere to go.
 ls -t "$repo_dir"/t3code-*.rpm | tail -n +4 | xargs -r rm --
 createrepo_c --quiet --update "$repo_dir"
@@ -87,7 +95,8 @@ cat >"$repo_dir/t3code-local.repo" <<EOF
 name=T3 Code (local builds of $(basename "$root"))
 baseurl=file://$repo_dir
 enabled=1
-gpgcheck=0
+gpgcheck=1
+gpgkey=file://$repo_dir/RPM-GPG-KEY-t3code-local
 metadata_expire=0
 skip_if_unavailable=True
 # Mask t3code from other repos (terra ships one) even when theirs is newer.
@@ -96,8 +105,8 @@ EOF
 
 rm -rf "$work" "$TMPDIR"
 echo "rpm-build: published $nvr to $repo_dir"
-if [ -f /etc/yum.repos.d/t3code-local.repo ]; then
+if cmp -s "$repo_dir/t3code-local.repo" /etc/yum.repos.d/t3code-local.repo; then
   echo "rpm-build: install or upgrade with: sudo dnf upgrade --refresh t3code   (first time: sudo dnf install t3code)"
 else
-  echo "rpm-build: register the repo once: sudo install -m644 $repo_dir/t3code-local.repo /etc/yum.repos.d/"
+  echo "rpm-build: register or refresh the repo: sudo install -m644 $repo_dir/t3code-local.repo /etc/yum.repos.d/"
 fi
